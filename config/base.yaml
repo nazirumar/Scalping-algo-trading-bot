@@ -1,0 +1,6 @@
+schema_version: 1
+symbol: XAUUSD
+mode: RESEARCH
+live_enabled: false
+log_level: INFO
+dataset_root: datasets

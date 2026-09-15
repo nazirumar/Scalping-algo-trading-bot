@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "xauusd-smc-scalper"
+version = "0.1.0"
+description = "Point-in-time XAUUSD research and trading infrastructure"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+  "pydantic>=2.10,<3", "PyYAML>=6,<7", "SQLAlchemy>=2.0,<2.1",
+  "alembic>=1.14,<2", "psycopg[binary]>=3.2,<4", "pyarrow>=19,<26",
+  "tzdata>=2025.1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "mypy>=1.15,<3", "types-PyYAML>=6"]
+
+[project.scripts]
+xauusd = "xauusd_scalper.app.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/xauusd_scalper"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+markers = ["integration: requires a disposable PostgreSQL database"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
