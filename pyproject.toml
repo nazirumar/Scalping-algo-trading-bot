@@ -16,8 +16,12 @@ dependencies = [
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1", "mypy>=1.15,<3", "types-PyYAML>=6"]
 
+[project.optional-dependencies]
+mt5 = ["MetaTrader5>=5.0,<6; sys_platform == 'win32'"]
+
 [project.scripts]
 xauusd = "xauusd_scalper.app.cli:main"
+xauusd-download = "xauusd_scalper.app.download:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/xauusd_scalper"]

@@ -4,7 +4,8 @@ A phased Python modular monolith for deterministic XAUUSD setup detection,
 point-in-time research, realistic replay and independently gated execution.
 SMC validates setups; ML scores completed candidates; risk permits execution.
 
-**Current implementation: Phase 0 foundation.** There is no strategy, model,
+**Current implementation: Phase 0 foundation and Phase 1 market-data core.**
+Broker-data validation for Phase 1 remains pending. There is no strategy, model,
 backtester or broker order runner yet. No profitability or deployment claim is made.
 
 ## Design and development
@@ -93,12 +94,59 @@ preserves the envelope and canonical payload text, with a generated JSONB query
 projection; JSON logging exposes operational context.
 Model outputs and trade results will enter this same lineage in later phases.
 
+## Phase 1 market data
+
+`Candle` validates positive finite OHLC, UTC minute/timeframe alignment, canonical
+symbol, non-negative tick volume and spread. Its availability is `closed_at`.
+`Tick` validates bid/ask and caller-configured age/spread limits. `Aggregator`
+requires contiguous closed M1 inputs and emits H1/M15/M5 only when every
+constituent minute is present. An initial partial bucket never becomes a full bar.
+`MT5Feed.poll(as_of)` orders simultaneous closes H1 → M15 → M5 → M1 and advances
+its in-memory cursor only after a valid batch. Repeated polls do not repeat bars.
+Restart persistence and broker reconciliation are later-phase responsibilities.
+
+The MT5 adapter verifies XAU/USD currency metadata and bid-chart mode. Multiple
+broker aliases require an explicit symbol. It rejects disconnection, account
+changes, empty history, internal gaps and truncated closed ranges. It never
+submits, modifies or closes orders. The current account must already be logged in.
+`MT5_LOGIN` and `MT5_SERVER` optionally pin the expected account identity;
+`MT5_TERMINAL_PATH` selects the
+installed terminal. Python initialization may start that terminal when the command
+is explicitly run. Password-based login or account switching is not implemented in this phase.
+
+On Windows, install the locked optional SDK:
+
+```powershell
+uv sync --locked --extra mt5
+uv run --extra mt5 xauusd-download --help
+```
+
+Example for a **contiguous interval within your broker's market hours**, after
+setting the environment and selecting the exact broker symbol:
+
+```powershell
+uv run --extra mt5 xauusd-download --start 2026-09-14T08:00:00Z --end 2026-09-14T09:00:00Z --output datasets/xauusd-m1.parquet --dataset-version broker-sample-v1 --source your-broker --broker-symbol XAUUSD
+```
+
+The source label is user-supplied provenance; use the real broker identifier.
+Do not include credentials. Every file carries the dataset version, source,
+schema version, bid-price basis and spread units. Existing files are never replaced.
+Market closures and data gaps must be imported as explicitly separate contiguous
+segments. No weekend/session gap is silently filled or accepted. This first
+download command loads one interval in memory; large histories require separate
+bounded intervals. Historical broker spread is preserved, not assumed to supply
+the complete historical ask path needed for execution simulation.
+
+Official references: [MT5 history/time semantics](https://www.mql5.com/en/docs/python_metatrader5/mt5copyratesrange_py),
+[symbol discovery](https://www.mql5.com/en/docs/python_metatrader5/mt5symbolsget_py),
+[tick retrieval](https://www.mql5.com/en/docs/python_metatrader5/mt5symbolinfotick_py).
+
 ## Modes and phase status
 
 | Capability | Planned phase | Status |
 |---|---:|---|
 | Config validation, journal, Parquet infrastructure | 0 | Implemented; see verification report |
-| MT5 configuration, historical import, tick/candle data | 1 | Not implemented |
+| MT5 configuration, historical import, tick/candle data | 1 | Core implemented; real broker validation pending |
 | SMC algorithms, HTF bias and setup state machines | 2–7 | Not implemented |
 | Independent risk and structural geometry | 8 | Not implemented |
 | Research replay and backtesting | 9 | Not implemented |
@@ -107,16 +155,18 @@ Model outputs and trade results will enter this same lineage in later phases.
 | Demo forward test and shadow runner | 17–18 | Not implemented |
 | Controlled live deployment | 19 | Separate approval and evidence required |
 
-Data-import, research, backtest, train, demo and shadow commands will be documented
-when their implementations exist. Phase 1 MT5 reads will go through one adapter;
-raw MT5 calls will not enter strategy code. Future SHADOW processes live data and
+Research, backtest, train, demo and shadow commands will be documented
+when their implementations exist. MT5 reads go through one adapter;
+raw MT5 calls do not enter strategy code. Future SHADOW processes live data and
 journals hypothetical orders without submitting them.
 
 ## Tests and limitations
 
 Foundation tests cover unsafe configuration, immutable payloads, event timing,
 secret redaction, Parquet round trips and schema enforcement, real PostgreSQL
-migration lifecycle and journal retries. Trading-specific leakage tests, execution
+migration lifecycle and journal retries. Phase 1 adds malformed-data, closed-bar,
+gap, prefix replay, polling deduplication, broker-boundary and historical export tests.
+Trading-specific leakage tests, execution
 stress tests, model tests and replay equivalence belong to their respective phases.
 Passing foundation tests does not establish strategy correctness or trading edge.
 
