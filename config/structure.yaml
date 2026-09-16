@@ -1,0 +1,6 @@
+m1: {left_bars: 2, right_bars: 2}
+m5: {left_bars: 2, right_bars: 2}
+m15: {left_bars: 3, right_bars: 3}
+h1: {left_bars: 3, right_bars: 3}
+volatility_window: 20
+break_buffer: 0.1

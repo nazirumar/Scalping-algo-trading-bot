@@ -6,17 +6,23 @@ from datetime import datetime, timedelta
 from xauusd_scalper.domain.market import Candle, DataError, utc
 
 
-def validate_next(bar: Candle, previous: Candle | None, *, as_of: datetime) -> None:
-    """Validate one closed M1 candle before mutating stream state."""
-    if bar.timeframe != 1:
-        raise DataError("M1 input required")
+def validate_next(
+    bar: Candle,
+    previous: Candle | None,
+    *,
+    as_of: datetime,
+    expected_timeframe: int = 1,
+) -> None:
+    """Validate one closed candle before mutating stream state; M1 is the default."""
+    if bar.timeframe != expected_timeframe:
+        raise DataError(f"{expected_timeframe}-minute input required")
     if bar.closed_at > utc(as_of):
         raise DataError("candle is not closed")
     if previous is not None:
         difference = bar.opened_at - previous.opened_at
         if difference <= timedelta(0):
             raise DataError("duplicate or out-of-order sequence")
-        if difference != timedelta(minutes=1):
+        if difference != timedelta(minutes=expected_timeframe):
             raise DataError("missing-bar gap; start an explicitly separate segment")
 
 
