@@ -9,7 +9,7 @@ description = "Point-in-time XAUUSD research and trading infrastructure"
 requires-python = ">=3.11,<3.15"
 dependencies = [
   "pydantic>=2.10,<3", "PyYAML>=6,<7", "SQLAlchemy>=2.0,<2.1",
-  "alembic>=1.14,<2", "psycopg[binary]>=3.2,<4", "pyarrow>=19,<26",
+  "alembic>=1.14,<2", "psycopg[binary]>=3.2,<4", "pyarrow>=19,<27",
   "tzdata>=2025.1",
 ]
 
